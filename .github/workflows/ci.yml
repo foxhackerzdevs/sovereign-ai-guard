@@ -17,16 +17,15 @@ jobs:
         uses: azure/setup-helm@v4
 
       - name: Lint Helm Chart
-        run: helm lint charts/sovereign-ai-guard
+        run: helm lint --strict charts/sovereign-ai-guard
 
       - name: Render Kubernetes Manifests
         run: helm template sovereign-ai-guard charts/sovereign-ai-guard > rendered.yaml
 
-      - name: Validate Rendered YAML
-        uses: yannh/kubeconform-action@v0.1.14
-        with:
-          files: rendered.yaml
-          strict: true
+      - name: Validate Rendered YAML with kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary rendered.yaml
 
   e2e-gate-smoke-test:
     name: Layer 1/2 + Layer 4 Gate Smoke Test
