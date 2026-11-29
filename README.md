@@ -36,7 +36,7 @@ Only when **both** hardware attestation (`spdm-attest`) and model weight verific
 ### 1. Install Directly from GHCR OCI Registry
 ```bash
 helm upgrade --install sovereign-ai-guard \
-  oci://ghcr.io/foxhackerzdevs/charts/sovereign-ai-guard \
+  oci://ghcr.io/foxhackerzdevs/sovereign-ai-guard \
   --version 0.1.0 \
   --namespace sovereign-ai --create-namespace \
   --set enclaveXdp.iface=enp1s0f0 \

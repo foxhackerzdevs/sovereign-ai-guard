@@ -39,7 +39,7 @@ jobs:
       - name: Push OCI Chart to GHCR
         run: |
           OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          helm push dist/sovereign-ai-guard-*.tgz "oci://ghcr.io/${OWNER_LOWER}/charts"
+          helm push dist/sovereign-ai-guard-*.tgz "oci://ghcr.io/${OWNER_LOWER}"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
