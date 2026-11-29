@@ -1,0 +1,15 @@
+🛡️  Fox Hackerz Sovereign AI Zero-Trust Stack ({{ .Chart.Name }} v{{ .Chart.Version }}) deployed!
+
+Components enabled:
+{{- if .Values.enclaveXdp.enabled }}
+  • Layer 3 (Fabric Guard):   {{ include "sovereign-ai-guard.fullname" . }}-enclave-xdp DaemonSet (iface={{ .Values.enclaveXdp.iface }}, metrics=:{{ .Values.enclaveXdp.metricsPort }})
+{{- end }}
+{{- if .Values.spdmAttest.enabled }}
+  • Layer 1/2 (Attestation):  spdm-attest-gate initContainer (RIM ConfigMap: {{ include "sovereign-ai-guard.fullname" . }}-spdm-rim)
+{{- end }}
+{{- if .Values.stverify.enabled }}
+  • Layer 4 (Artifact Gate):  stverify-gate initContainer (Pubkey ConfigMap: {{ include "sovereign-ai-guard.fullname" . }}-stverify-pubkey)
+{{- end }}
+
+Check status:
+  kubectl get daemonset,deploy,pods -l app.kubernetes.io/part-of=sovereign-ai-guard

@@ -1,0 +1,26 @@
+{{- if .Values.spdmAttest.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-spdm-rim
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: layer1-attestation
+data:
+  root_ca.pem: |
+    {{- .Values.spdmAttest.rootCaPem | nindent 4 }}
+  golden.json: |
+    {{- .Values.spdmAttest.goldenManifestJson | nindent 4 }}
+{{- end }}
+---
+{{- if .Values.stverify.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-stverify-pubkey
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: layer4-artifact-gate
+data:
+  signing.pub: {{ .Values.stverify.signingPubKeyHex | quote }}
+{{- end }}

@@ -1,0 +1,93 @@
+# Default values for sovereign-ai-guard.
+# Ties together Layer 1/2 (spdm-attest), Layer 3 (enclave-xdp), and Layer 4 (stverify).
+
+nameOverride: ""
+fullnameOverride: ""
+
+# ------------------------------------------------------------------------------
+# Layer 3: enclave-xdp (Host-Network eBPF/XDP Fabric & Egress Guard DaemonSet)
+# ------------------------------------------------------------------------------
+enclaveXdp:
+  enabled: true
+  image:
+    repository: ghcr.io/foxhackerzdevs/enclave-xdp
+    tag: v0.1.0
+    pullPolicy: IfNotPresent
+  iface: "eth0"
+  # Comma-separated allowlisted CIDRs for KMS, model registry, and RoCEv2 east-west fabric
+  allowCidrs: "127.0.0.1/32,10.0.0.0/8,172.16.0.0/12"
+  metricsPort: 9090
+  nodeSelector: {}
+    # nvidia.com/gpu.present: "true"
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# ------------------------------------------------------------------------------
+# Layer 1/2: spdm-attest (Hardware Silicon & PCIe SPDM Quote Gate)
+# ------------------------------------------------------------------------------
+spdmAttest:
+  enabled: true
+  image:
+    repository: ghcr.io/foxhackerzdevs/spdm-attest
+    tag: v0.1.1
+    pullPolicy: IfNotPresent
+  quotePath: "/etc/spdm/quote.bin"
+  certChainPath: "/etc/spdm/cert_chain.pem"
+  rootCaPath: "/etc/spdm/root_ca.pem"
+  goldenManifestPath: "/etc/spdm/golden.json"
+  # Placeholder Root CA PEM & Golden PCR Manifest (override with your hardware vendor RIM in production)
+  rootCaPem: |
+    # Replace with NVIDIA / AMD Hardware Manufacturer Root CA PEM
+  goldenManifestJson: |
+    {
+      "platform": "NVIDIA-H100-SXM5-CC",
+      "firmware_version": "v2.1.0-prod",
+      "measurements": []
+    }
+
+# ------------------------------------------------------------------------------
+# Layer 4: stverify (Pre-Load .safetensors Ed25519 Parallel Artifact Gate)
+# ------------------------------------------------------------------------------
+stverify:
+  enabled: true
+  image:
+    repository: ghcr.io/foxhackerzdevs/stverify
+    tag: "0.2.6"
+    pullPolicy: IfNotPresent
+  modelDir: "/models/llama-3-70b"
+  signingPubKeyHex: "0000000000000000000000000000000000000000000000000000000000000000"
+
+# ------------------------------------------------------------------------------
+# Confidential GPU Inference Workload (Gated by Layer 1/2 & Layer 4)
+# ------------------------------------------------------------------------------
+inference:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: vllm/vllm-openai
+    tag: latest
+    pullPolicy: IfNotPresent
+  gpuCount: 4
+  pvcClaimName: "verified-model-pvc"
+  nodeSelector: {}
+    # nvidia.com/gpu.present: "true"
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: "8"
+      memory: "32Gi"
+    limits:
+      cpu: "16"
+      memory: "64Gi"

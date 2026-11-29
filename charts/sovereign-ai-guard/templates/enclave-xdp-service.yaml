@@ -1,0 +1,19 @@
+{{- if .Values.enclaveXdp.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-enclave-xdp-metrics
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: layer3-fabric-guard
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-enclave-xdp
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: metrics
+      port: {{ .Values.enclaveXdp.metricsPort }}
+      targetPort: metrics
+      protocol: TCP
+{{- end }}

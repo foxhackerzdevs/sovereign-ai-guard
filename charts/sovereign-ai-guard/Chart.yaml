@@ -1,0 +1,26 @@
+apiVersion: v2
+name: sovereign-ai-guard
+description: >-
+  Unified Kubernetes deployment stack for Fox Hackerz Four-Layer Sovereign AI Zero-Trust Security:
+  spdm-attest (Layer 1/2 Hardware Attestation), enclave-xdp (Layer 3 eBPF/XDP Fabric Guard),
+  and stverify (Layer 4 Safetensors Artifact Gate).
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+home: https://github.com/foxhackerzdevs/sovereign-ai-guard
+sources:
+  - https://github.com/foxhackerzdevs/spdm-attest
+  - https://github.com/foxhackerzdevs/enclave-xdp
+  - https://github.com/foxhackerzdevs/stverify
+keywords:
+  - confidential-computing
+  - ebpf
+  - xdp
+  - spdm
+  - safetensors
+  - zero-trust
+  - gpu
+maintainers:
+  - name: Abhrankan Chakrabarti
+    email: abhrankan2000@gmail.com
+    url: https://github.com/foxhackerzdevs

@@ -1,0 +1,66 @@
+{{- if .Values.enclaveXdp.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-enclave-xdp
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: layer3-fabric-guard
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-enclave-xdp
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-enclave-xdp
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: layer3-fabric-guard
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.enclaveXdp.metricsPort | quote }}
+        prometheus.io/path: "/metrics"
+    spec:
+      hostNetwork: true
+      hostPID: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- with .Values.enclaveXdp.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.enclaveXdp.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: enclave-xdp
+          image: "{{ .Values.enclaveXdp.image.repository }}:{{ .Values.enclaveXdp.image.tag }}"
+          imagePullPolicy: {{ .Values.enclaveXdp.image.pullPolicy }}
+          args:
+            - "-iface={{ .Values.enclaveXdp.iface }}"
+            - "-obj=/opt/enclave-xdp/enclave_xdp.o"
+            - "-allow={{ .Values.enclaveXdp.allowCidrs }}"
+            - "-metrics-addr=:{{ .Values.enclaveXdp.metricsPort }}"
+          securityContext:
+            privileged: false
+            capabilities:
+              add:
+                - BPF
+                - NET_ADMIN
+                - SYS_RESOURCE
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.enclaveXdp.metricsPort }}
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.enclaveXdp.resources | nindent 12 }}
+          volumeMounts:
+            - name: bpffs
+              mountPath: /sys/fs/bpf
+      volumes:
+        - name: bpffs
+          hostPath:
+            path: /sys/fs/bpf
+            type: DirectoryOrCreate
+{{- end }}

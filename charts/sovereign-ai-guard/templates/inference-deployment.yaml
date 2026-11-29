@@ -1,0 +1,116 @@
+{{- if .Values.inference.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-inference
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: confidential-inference
+    security.foxhackerz.dev/zero-trust-stack: "enabled"
+spec:
+  replicas: {{ .Values.inference.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-inference
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-inference
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: confidential-inference
+    spec:
+      {{- with .Values.inference.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.inference.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- if .Values.spdmAttest.enabled }}
+        # Layer 1/2 Gate: Validate GPU SPDM hardware quote & DICE cert chain before weight verification
+        - name: spdm-attest-gate
+          image: "{{ .Values.spdmAttest.image.repository }}:{{ .Values.spdmAttest.image.tag }}"
+          imagePullPolicy: {{ .Values.spdmAttest.image.pullPolicy }}
+          args:
+            - "verify"
+            - "--quote"
+            - {{ .Values.spdmAttest.quotePath | quote }}
+            - "--cert-chain"
+            - {{ .Values.spdmAttest.certChainPath | quote }}
+            - "--root-ca"
+            - {{ .Values.spdmAttest.rootCaPath | quote }}
+            - "--golden"
+            - {{ .Values.spdmAttest.goldenManifestPath | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: spdm-rim
+              mountPath: /etc/spdm
+              readOnly: true
+        {{- end }}
+        {{- if .Values.stverify.enabled }}
+        # Layer 4 Gate: Parallel Ed25519 manifest check across all .safetensors shards before VRAM mount
+        - name: stverify-gate
+          image: "{{ .Values.stverify.image.repository }}:{{ .Values.stverify.image.tag }}"
+          imagePullPolicy: {{ .Values.stverify.image.pullPolicy }}
+          args:
+            - "verify-dir"
+            - {{ .Values.stverify.modelDir | quote }}
+            - "/etc/stverify/signing.pub"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: model-weights
+              mountPath: {{ .Values.stverify.modelDir | quote }}
+              readOnly: true
+            - name: stverify-pubkey
+              mountPath: /etc/stverify
+              readOnly: true
+        {{- end }}
+      containers:
+        - name: vllm-inference
+          image: "{{ .Values.inference.image.repository }}:{{ .Values.inference.image.tag }}"
+          imagePullPolicy: {{ .Values.inference.image.pullPolicy }}
+          args:
+            - "--model={{ .Values.stverify.modelDir }}"
+            - "--load-format=safetensors"
+          resources:
+            requests:
+              cpu: {{ .Values.inference.resources.requests.cpu | quote }}
+              memory: {{ .Values.inference.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.inference.resources.limits.cpu | quote }}
+              memory: {{ .Values.inference.resources.limits.memory | quote }}
+              nvidia.com/gpu: {{ .Values.inference.gpuCount }}
+          volumeMounts:
+            - name: model-weights
+              mountPath: {{ .Values.stverify.modelDir | quote }}
+              readOnly: true
+      volumes:
+        - name: model-weights
+          persistentVolumeClaim:
+            claimName: {{ .Values.inference.pvcClaimName }}
+        {{- if .Values.spdmAttest.enabled }}
+        - name: spdm-rim
+          configMap:
+            name: {{ include "sovereign-ai-guard.fullname" . }}-spdm-rim
+        {{- end }}
+        {{- if .Values.stverify.enabled }}
+        - name: stverify-pubkey
+          configMap:
+            name: {{ include "sovereign-ai-guard.fullname" . }}-stverify-pubkey
+        {{- end }}
+{{- end }}
