@@ -33,20 +33,22 @@ Only when **both** hardware attestation (`spdm-attest`) and model weight verific
 
 ## 🚀 Quick Start (Helm v3)
 
-### 1. Lint & Inspect Rendered Manifests
+### 1. Install Directly from GHCR OCI Registry
 ```bash
-helm lint charts/sovereign-ai-guard
-helm template sovereign-ai-guard charts/sovereign-ai-guard
-```
-
-### 2. Install into Your Confidential GPU Cluster
-```bash
-helm upgrade --install sovereign-ai-guard ./charts/sovereign-ai-guard \
+helm upgrade --install sovereign-ai-guard \
+  oci://ghcr.io/foxhackerzdevs/charts/sovereign-ai-guard \
+  --version 0.1.0 \
   --namespace sovereign-ai --create-namespace \
   --set enclaveXdp.iface=enp1s0f0 \
   --set enclaveXdp.allowCidrs="127.0.0.1/32,10.0.0.0/8" \
   --set stverify.modelDir="/models/llama-3-70b" \
   --set stverify.signingPubKeyHex="<YOUR_ED25519_PUBKEY_HEX>"
+```
+
+### 2. Or Lint & Install from Local Clone
+```bash
+helm lint --strict charts/sovereign-ai-guard
+helm template sovereign-ai-guard charts/sovereign-ai-guard
 ```
 
 ### 3. Monitor Layer 3 Prometheus Alerts
