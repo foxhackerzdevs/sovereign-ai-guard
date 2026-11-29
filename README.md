@@ -26,8 +26,8 @@ Only when **both** hardware attestation (`spdm-attest`) and model weight verific
 | Layer | Component | Registry / Artifact | Repository |
 | :--- | :--- | :--- | :--- |
 | **Layer 1 & 2** | `spdm-attest` (`v0.1.1`) | [`crates.io`](https://crates.io/crates/spdm-attest) · [`docs.rs`](https://docs.rs/spdm-attest) | [`foxhackerzdevs/spdm-attest`](https://github.com/foxhackerzdevs/spdm-attest) |
-| **Layer 3** | `enclave-xdp` (`v0.1.2`) | [`pkg.go.dev`](https://pkg.go.dev/github.com/foxhackerzdevs/enclave-xdp) · GHCR | [`foxhackerzdevs/enclave-xdp`](https://github.com/foxhackerzdevs/enclave-xdp) |
-| **Layer 4** | `stverify` (`v0.2.6`) | [`crates.io`](https://crates.io/crates/stverify) · [`docs.rs`](https://docs.rs/stverify) · GHCR | [`foxhackerzdevs/stverify`](https://github.com/foxhackerzdevs/stverify) |
+| **Layer 3** | `enclave-xdp` (`v0.1.2`) | [`pkg.go.dev`](https://pkg.go.dev/github.com/foxhackerzdevs/enclave-xdp) · [`GHCR`](https://github.com/foxhackerzdevs/enclave-xdp/pkgs/container/enclave-xdp) | [`foxhackerzdevs/enclave-xdp`](https://github.com/foxhackerzdevs/enclave-xdp) |
+| **Layer 4** | `stverify` (`v0.2.6`) | [`crates.io`](https://crates.io/crates/stverify) · [`docs.rs`](https://docs.rs/stverify) · [`GHCR`](https://github.com/foxhackerzdevs/stverify/pkgs/container/stverify) | [`foxhackerzdevs/stverify`](https://github.com/foxhackerzdevs/stverify) |
 
 ---
 
