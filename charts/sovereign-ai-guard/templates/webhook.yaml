@@ -1,0 +1,109 @@
+{{- if .Values.webhook.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-webhook
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: admission-webhook
+spec:
+  replicas: {{ .Values.webhook.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-webhook
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-webhook
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: admission-webhook
+    spec:
+      containers:
+        - name: sovereign-webhook
+          image: "{{ .Values.webhook.image.repository }}:{{ .Values.webhook.image.tag }}"
+          imagePullPolicy: {{ .Values.webhook.image.pullPolicy }}
+          env:
+            - name: SPDM_ATTEST_IMAGE
+              value: "{{ .Values.spdmAttest.image.repository }}:{{ .Values.spdmAttest.image.tag }}"
+            - name: STVERIFY_IMAGE
+              value: "{{ .Values.stverify.image.repository }}:{{ .Values.stverify.image.tag }}"
+            - name: SPDM_RIM_CONFIGMAP
+              value: "{{ include "sovereign-ai-guard.fullname" . }}-spdm-rim"
+            - name: STVERIFY_PUBKEY_CONFIGMAP
+              value: "{{ include "sovereign-ai-guard.fullname" . }}-stverify-pubkey"
+            - name: DEFAULT_MODEL_DIR
+              value: {{ .Values.stverify.modelDir | quote }}
+          ports:
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.webhook.resources | nindent 12 }}
+          volumeMounts:
+            - name: tls-certs
+              mountPath: /etc/webhook/certs
+              readOnly: true
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: {{ .Values.webhook.tlsSecretName }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-webhook
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: admission-webhook
+spec:
+  selector:
+    app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-webhook
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
+      protocol: TCP
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-mutating-webhook
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: admission-webhook
+webhooks:
+  - name: gpu-gate.sovereign.foxhackerz.dev
+    admissionReviewVersions: ["v1", "v1beta1"]
+    sideEffects: None
+    failurePolicy: {{ .Values.webhook.failurePolicy }}
+    clientConfig:
+      service:
+        name: {{ include "sovereign-ai-guard.fullname" . }}-webhook
+        namespace: {{ .Release.Namespace }}
+        path: /mutate
+      {{- if .Values.webhook.caBundle }}
+      caBundle: {{ .Values.webhook.caBundle | quote }}
+      {{- end }}
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+        scope: "Namespaced"
+{{- end }}

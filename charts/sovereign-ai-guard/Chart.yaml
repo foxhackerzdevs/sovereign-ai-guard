@@ -5,7 +5,7 @@ description: >-
   spdm-attest (Layer 1/2 Hardware Attestation), enclave-xdp (Layer 3 eBPF/XDP Fabric Guard),
   and stverify (Layer 4 Safetensors Artifact Gate).
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "1.0.0"
 home: https://github.com/foxhackerzdevs/sovereign-ai-guard
 sources:

@@ -43,3 +43,18 @@ jobs:
 
       - name: Run End-to-End Smoke Test
         run: bash scripts/smoke-test.sh
+
+  webhook-unit-tests:
+    name: Mutating Admission Webhook Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Run Go Webhook Tests
+        working-directory: webhook
+        run: go test -v ./...

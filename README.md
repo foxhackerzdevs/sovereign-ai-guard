@@ -19,6 +19,8 @@
 
 Only when **both** hardware attestation (`spdm-attest`) and model weight verification (`stverify`) exit `0` can the inference container (`vLLM` / `TensorRT-LLM`) start and allocate GPU VRAM—while `enclave-xdp` enforces wire-speed east-west RoCEv2 and egress policies across every GPU worker node.
 
+An optional **Mutating Admission Webhook** (`sovereign-webhook`) automatically injects the `spdm-attest-gate` and `stverify-gate` `initContainers` into any Pod requesting `nvidia.com/gpu` or `amd.com/gpu` (with `security.foxhackerz.dev/bypass: "true"` opt-out).
+
 ---
 
 ## 🧩 Component Repositories
@@ -37,7 +39,7 @@ Only when **both** hardware attestation (`spdm-attest`) and model weight verific
 ```bash
 helm upgrade --install sovereign-ai-guard \
   oci://ghcr.io/foxhackerzdevs/sovereign-ai-guard \
-  --version 0.1.0 \
+  --version 0.2.0 \
   --namespace sovereign-ai --create-namespace \
   --set enclaveXdp.iface=enp1s0f0 \
   --set enclaveXdp.allowCidrs="127.0.0.1/32,10.0.0.0/8" \

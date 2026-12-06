@@ -91,3 +91,24 @@ inference:
     limits:
       cpu: "16"
       memory: "64Gi"
+
+# ------------------------------------------------------------------------------
+# Mutating Admission Webhook (Auto-injects spdm-attest + stverify into GPU Pods)
+# ------------------------------------------------------------------------------
+webhook:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/foxhackerzdevs/sovereign-ai-guard-webhook
+    tag: v0.2.0
+    pullPolicy: IfNotPresent
+  tlsSecretName: "sovereign-ai-guard-webhook-tls"
+  caBundle: ""
+  failurePolicy: Ignore
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
