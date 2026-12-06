@@ -38,7 +38,7 @@ spdmAttest:
   enabled: true
   image:
     repository: ghcr.io/foxhackerzdevs/spdm-attest
-    tag: v0.1.2
+    tag: v0.2.0
     pullPolicy: IfNotPresent
   quotePath: "/etc/spdm/quote.bin"
   certChainPath: "/etc/spdm/cert_chain.pem"
