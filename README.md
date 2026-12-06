@@ -39,7 +39,7 @@ An optional **Mutating Admission Webhook** (`sovereign-webhook`) automatically i
 ```bash
 helm upgrade --install sovereign-ai-guard \
   oci://ghcr.io/foxhackerzdevs/sovereign-ai-guard \
-  --version 0.2.0 \
+  --version 0.3.0 \
   --namespace sovereign-ai --create-namespace \
   --set enclaveXdp.iface=enp1s0f0 \
   --set enclaveXdp.allowCidrs="127.0.0.1/32,10.0.0.0/8" \

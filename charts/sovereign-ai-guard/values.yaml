@@ -112,3 +112,14 @@ webhook:
     limits:
       cpu: 100m
       memory: 64Mi
+
+# ------------------------------------------------------------------------------
+# Observability (Grafana Dashboard ConfigMap + Prometheus ServiceMonitor/Alerts)
+# ------------------------------------------------------------------------------
+monitoring:
+  grafanaDashboard:
+    enabled: true
+    labelValue: "1"
+  serviceMonitor:
+    enabled: false
+    interval: "15s"

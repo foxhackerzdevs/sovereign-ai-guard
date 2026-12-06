@@ -5,6 +5,8 @@ metadata:
   name: {{ include "sovereign-ai-guard.fullname" . }}-enclave-xdp-metrics
   labels:
     {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-enclave-xdp
+    app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: layer3-fabric-guard
 spec:
   clusterIP: None

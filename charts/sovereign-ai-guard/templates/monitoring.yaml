@@ -1,0 +1,60 @@
+{{- if .Values.monitoring.grafanaDashboard.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-grafana-dashboard
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: observability
+    grafana_dashboard: {{ .Values.monitoring.grafanaDashboard.labelValue | quote }}
+data:
+  enclave-xdp-grafana.json: |-
+{{ .Files.Get "dashboards/enclave-xdp-grafana.json" | indent 4 }}
+{{- end }}
+---
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-enclave-xdp
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "sovereign-ai-guard.name" . }}-enclave-xdp
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  endpoints:
+    - port: metrics
+      interval: {{ .Values.monitoring.serviceMonitor.interval }}
+      path: /metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "sovereign-ai-guard.fullname" . }}-enclave-xdp-alerts
+  labels:
+    {{- include "sovereign-ai-guard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: observability
+spec:
+  groups:
+    - name: sovereign-ai-guard.layer3
+      rules:
+        - alert: EnclaveXdpRoCEv2AnomalyDetected
+          expr: increase(enclave_xdp_roce_anomalies_total[5m]) > 0
+          for: 0m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Unauthorized RoCEv2 RDMA opcode dropped on GPU node"
+            description: "enclave-xdp dropped {{ "{{" }} $value {{ "}}" }} unauthorized RoCEv2 packets in the last 5m."
+        - alert: EnclaveXdpUnauthorizedEgressDetected
+          expr: increase(enclave_xdp_egress_drops_total[5m]) > 0
+          for: 0m
+          labels:
+            severity: high
+          annotations:
+            summary: "Unauthorized pod external egress blocked by XDP"
+            description: "enclave-xdp dropped {{ "{{" }} $value {{ "}}" }} unauthorized egress packets in the last 5m."
+{{- end }}
